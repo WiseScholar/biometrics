@@ -1,0 +1,1539 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Hooper B. Staff Attendance</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="icon"
+        href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>Checkmark</text></svg>">
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/lucide@latest/dist/umd/lucide.min.js"></script>
+    <!-- Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+    <style>
+        :root {
+            --bg-primary: #0f172a;
+            --bg-secondary: #1e293b;
+            --bg-card: rgba(30, 41, 59, 0.7);
+            --text-primary: #f8fafc;
+            --text-secondary: #cbd5e1;
+            --accent-primary: #3b82f6;
+            --accent-secondary: #06b6d4;
+            --accent-success: #10b981;
+            --accent-warning: #f59e0b;
+            --accent-danger: #ef4444;
+            --border: rgba(255, 255, 255, 0.1);
+            --shadow: 0 10px 25px rgba(0, 0, 0, 0.3);
+            --gradient: linear-gradient(135deg, #3b82f6, #06b6d4);
+            --gradient-dark: linear-gradient(135deg, #1e40af, #0e7490);
+        }
+
+        [data-theme="light"] {
+            --bg-primary: #f1f5f9;
+            --bg-secondary: #ffffff;
+            --bg-card: rgba(255, 255, 255, 0.8);
+            --text-primary: #0f172a;
+            --text-secondary: #475569;
+            --accent-primary: #3b82f6;
+            --accent-secondary: #06b6d4;
+            --accent-success: #10b981;
+            --accent-warning: #f59e0b;
+            --accent-danger: #ef4444;
+            --border: rgba(0, 0, 0, 0.1);
+            --shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+            --gradient: linear-gradient(135deg, #3b82f6, #06b6d4);
+            --gradient-dark: linear-gradient(135deg, #1e40af, #0e7490);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+            transition: all 0.4s ease;
+            overflow-x: hidden;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        /* Header */
+        .dashboard-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 20px 0;
+            margin-bottom: 30px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .header-left h1 {
+            font-size: 2.2rem;
+            font-weight: 700;
+            background: var(--gradient);
+            -moz-animation-name: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 5px;
+        }
+
+        .header-left p {
+            color: var(--text-secondary);
+            font-size: 1rem;
+        }
+
+        .header-right {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        /* Theme Toggle */
+        .theme-toggle {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 50px;
+            padding: 10px 15px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.3s ease;
+            box-shadow: var(--shadow);
+        }
+
+        .theme-toggle:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 15px 30px rgba(0, 0, 0, 0.2);
+        }
+
+        .theme-toggle i {
+            font-size: 1.2rem;
+        }
+
+        /* Stats Grid */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .stat-card {
+            background: var(--bg-card);
+            backdrop-filter: blur(10px);
+            border-radius: 16px;
+            padding: 25px;
+            box-shadow: var(--shadow);
+            border: 1px solid var(--border);
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 30px rgba(0, 0, 0, 0.2);
+        }
+
+        .stat-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: var(--gradient);
+        }
+
+        .stat-card.success::before {
+            background: var(--accent-success);
+        }
+
+        .stat-card.warning::before {
+            background: var(--accent-warning);
+        }
+
+        .stat-card.danger::before {
+            background: var(--accent-danger);
+        }
+
+        .stat-icon {
+            width: 50px;
+            height: 50px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 15px;
+            background: var(--gradient);
+            color: white;
+            font-size: 1.5rem;
+        }
+
+        .stat-card.success .stat-icon {
+            background: var(--accent-success);
+        }
+
+        .stat-card.warning .stat-icon {
+            background: var(--accent-warning);
+        }
+
+        .stat-card.danger .stat-icon {
+            background: var(--accent-danger);
+        }
+
+        .stat-value {
+            font-size: 2.5rem;
+            font-weight: 700;
+            margin-bottom: 5px;
+        }
+
+        .stat-label {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+        }
+
+        .stat-change {
+            display: flex;
+            align-items: center;
+            margin-top: 10px;
+            font-size: 0.85rem;
+        }
+
+        .stat-change.positive {
+            color: var(--accent-success);
+        }
+
+        .stat-change.negative {
+            color: var(--accent-danger);
+        }
+
+        /* Main Content Grid */
+        .content-grid {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 25px;
+            margin-bottom: 30px;
+            align-items: start;
+        }
+
+        @media (max-width: 1024px) {
+            .content-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .right-column>div {
+                flex-direction: row;
+            }
+
+            .right-column>div>div {
+                flex: 1;
+            }
+        }
+
+        /* Chart Container */
+        .chart-container {
+            background: var(--bg-card);
+            backdrop-filter: blur(10px);
+            border-radius: 16px;
+            padding: 25px;
+            box-shadow: var(--shadow);
+            border: 1px solid var(--border);
+            margin-bottom: 25px;
+        }
+
+        .chart-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .chart-title {
+            font-size: 1.3rem;
+            font-weight: 600;
+        }
+
+        .chart-actions {
+            display: flex;
+            gap: 10px;
+        }
+
+        .chart-action-btn {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 8px 15px;
+            font-size: 0.85rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .chart-action-btn:hover {
+            background: var(--accent-primary);
+            color: white;
+        }
+
+        .chart-wrapper {
+            height: 300px;
+            position: relative;
+        }
+
+        /* Live Feed */
+        .live-feed-container {
+            background: var(--bg-card);
+            backdrop-filter: blur(10px);
+            border-radius: 16px;
+            padding: 25px;
+            box-shadow: var(--shadow);
+            border: 1px solid var(--border);
+            height: 100%;
+        }
+
+        .feed-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .feed-title {
+            font-size: 1.3rem;
+            font-weight: 600;
+        }
+
+        .feed-indicator {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.9rem;
+            color: var(--accent-success);
+        }
+
+        .pulse {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: var(--accent-success);
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% {
+                transform: scale(0.95);
+                box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7);
+            }
+
+            70% {
+                transform: scale(1);
+                box-shadow: 0 0 0 10px rgba(16, 185, 129, 0);
+            }
+
+            100% {
+                transform: scale(0.95);
+                box-shadow: 0 0 0 0 rgba(16, 185, 129, 0);
+            }
+        }
+
+        .feed-content {
+            height: 300px;
+            overflow-y: auto;
+            padding-right: 10px;
+        }
+
+        .feed-item {
+            display: flex;
+            align-items: center;
+            padding: 15px;
+            border-radius: 12px;
+            margin-bottom: 10px;
+            background: rgba(255, 255, 255, 0.05);
+            transition: all 0.2s ease;
+            border-left: 4px solid var(--accent-primary);
+        }
+
+        .feed-item:hover {
+            background: rgba(255, 255, 255, 0.1);
+            transform: translateX(5px);
+        }
+
+        .feed-item.success {
+            border-left-color: var(--accent-success);
+        }
+
+        .feed-item.warning {
+            border-left-color: var(--accent-warning);
+        }
+
+        .feed-item.danger {
+            border-left-color: var(--accent-danger);
+        }
+
+        .feed-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: var(--gradient);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: 600;
+            margin-right: 15px;
+            flex-shrink: 0;
+        }
+
+        .feed-details {
+            flex: 1;
+        }
+
+        .feed-name {
+            font-weight: 600;
+            margin-bottom: 3px;
+        }
+
+        .feed-time {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+        }
+
+        .feed-status {
+            padding: 5px 10px;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .status-present {
+            background: rgba(16, 185, 129, 0.2);
+            color: var(--accent-success);
+        }
+
+        .status-late {
+            background: rgba(245, 158, 11, 0.2);
+            color: var(--accent-warning);
+        }
+
+        .status-absent {
+            background: rgba(239, 68, 68, 0.2);
+            color: var(--accent-danger);
+        }
+
+        /* Table Section */
+        .table-section {
+            background: var(--bg-card);
+            backdrop-filter: blur(10px);
+            border-radius: 16px;
+            overflow: hidden;
+            box-shadow: var(--shadow);
+            border: 1px solid var(--border);
+            margin-bottom: 30px;
+        }
+
+        .table-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 20px 25px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .table-title {
+            font-size: 1.3rem;
+            font-weight: 600;
+        }
+
+        .table-actions {
+            display: flex;
+            gap: 10px;
+        }
+
+        .table-action-btn {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 8px 15px;
+            font-size: 0.85rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .table-action-btn:hover {
+            background: var(--accent-primary);
+            color: white;
+        }
+
+        .table-container {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th {
+            background: var(--bg-secondary);
+            padding: 15px 20px;
+            text-align: left;
+            font-weight: 600;
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        td {
+            padding: 15px 20px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        tr:last-child td {
+            border-bottom: none;
+        }
+
+        tr:hover {
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        .student-avatar {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            background: var(--gradient);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: 600;
+            margin-right: 10px;
+        }
+
+        .student-info {
+            display: flex;
+            align-items: center;
+        }
+
+        .student-name {
+            font-weight: 500;
+        }
+
+        .student-id {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            margin-top: 3px;
+        }
+
+        /* Footer */
+        footer {
+            text-align: center;
+            padding: 20px;
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            border-top: 1px solid var(--border);
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .dashboard-header {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 15px;
+            }
+
+            .header-right {
+                width: 100%;
+                justify-content: space-between;
+            }
+
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .table-header {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 15px;
+            }
+
+            .table-actions {
+                width: 100%;
+                justify-content: space-between;
+            }
+        }
+
+        /* Scrollbar Styling */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 10px;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: var(--accent-primary);
+            border-radius: 10px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--accent-secondary);
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.5);
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            backdrop-filter: blur(5px);
+        }
+
+        .modal-content {
+            background: var(--bg-card);
+            border-radius: 16px;
+            padding: 25px;
+            max-width: 400px;
+            width: 90%;
+            box-shadow: var(--shadow);
+            border: 1px solid var(--border);
+            position: relative;
+        }
+
+        .modal-close {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            cursor: pointer;
+            font-size: 1.2rem;
+            color: var(--text-secondary);
+        }
+
+        .modal-title {
+            font-size: 1.4rem;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .modal-form {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .form-label {
+            font-weight: 500;
+            color: var(--text-secondary);
+        }
+
+        .form-input {
+            padding: 12px;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            background: var(--bg-secondary);
+            color: var(--text-primary);
+            font-size: 1rem;
+        }
+
+        .save-btn {
+            background: var(--gradient);
+            color: white;
+            border: none;
+            padding: 12px;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+
+        .save-btn:hover {
+            transform: scale(1.02);
+        }
+
+        #devicePulse {
+            background: var(--accent-success);
+            animation: pulse 2s infinite;
+        }
+
+        #devicePulse.offline {
+            background: var(--accent-danger);
+            animation: pulse 1s infinite;
+        }
+
+        .right-column {
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+            min-height: 0;
+        }
+
+        .right-column>div {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+    </style>
+</head>
+
+<body data-theme="dark">
+    <div class="container">
+        <!-- Header (Added Settings Icon) -->
+        <div class="dashboard-header">
+            <div class="header-left">
+                <h1>Hooper Staff Attendance</h1>
+                <p>Real-time biometric tracking and analytics</p>
+            </div>
+            <div class="header-right">
+                <div class="live-clock" id="clock"></div>
+                <div class="theme-toggle" onclick="toggleTheme()">
+                    <i class="fas fa-moon"></i>
+                    <span>Dark Mode</span>
+                </div>
+                <div class="settings-icon" onclick="openSettingsModal()">
+                    <i class="fas fa-cog"></i>
+                </div>
+            </div>
+        </div>
+
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-icon">
+                    <i class="fas fa-user-check"></i>
+                </div>
+                <div class="stat-value" id="totalToday">0</div>
+                <div class="stat-label">Checked In Today</div>
+                <div class="stat-change positive">
+                    <i class="fas fa-arrow-up"></i>
+                    <span>12% from yesterday</span>
+                </div>
+            </div>
+
+            <div class="stat-card success">
+                <div class="stat-icon">
+                    <i class="fas fa-clock"></i>
+                </div>
+                <div class="stat-value" id="onTime">0</div>
+                <div class="stat-label">On Time</div>
+                <div class="stat-change positive">
+                    <i class="fas fa-arrow-up"></i>
+                    <span>5% improvement</span>
+                </div>
+            </div>
+
+            <div class="stat-card warning">
+                <div class="stat-icon">
+                    <i class="fas fa-running"></i>
+                </div>
+                <div class="stat-value" id="lateCount">0</div>
+                <div class="stat-label">Late Arrivals</div>
+                <div class="stat-change negative">
+                    <i class="fas fa-arrow-down"></i>
+                    <span>3% from yesterday</span>
+                </div>
+            </div>
+
+            <div class="stat-card danger">
+                <div class="stat-icon">
+                    <i class="fas fa-user-times"></i>
+                </div>
+                <div class="stat-value" id="absentCount">-</div>
+                <div class="stat-label">Absent Today</div>
+                <div class="stat-change positive">
+                    <i class="fas fa-arrow-down"></i>
+                    <span>8% improvement</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Content Grid -->
+        <div class="content-grid">
+            <!-- Left Column -->
+            <div class="left-column">
+                <!-- Attendance Chart -->
+                <div class="chart-container">
+                    <div class="chart-header">
+                        <div class="chart-title">Weekly Attendance Overview</div>
+                        <div class="chart-actions">
+                            <button class="chart-action-btn">Day</button>
+                            <button class="chart-action-btn active">Week</button>
+                            <button class="chart-action-btn">Month</button>
+                        </div>
+                    </div>
+                    <div class="chart-wrapper">
+                        <canvas id="attendanceChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Recent Activity Table -->
+                <div class="table-section">
+                    <div class="table-header">
+                        <div class="table-title">Recent Check-ins</div>
+                        <div class="table-actions">
+                            <button class="table-action-btn" onclick="startNewAttendance()">
+                                <i class="fas fa-sync"></i>
+                                Start New Attendance
+                            </button>
+                            <button class="table-action-btn" onclick="openRetrieveModal()">
+                                <i class="fas fa-archive"></i>
+                                Retrieve Previous Attendance
+                            </button>
+                            <button class="table-action-btn" onclick="exportToCSV()">
+                                <i class="fas fa-download"></i>
+                                Export CSV
+                            </button>
+                            <button class="table-action-btn">
+                                <i class="fas fa-filter"></i>
+                                Filter
+                            </button>
+                        </div>
+                    </div>
+                    <div class="table-container">
+                        <table id="logTable">
+                            <thead>
+                                <tr>
+                                    <th>Student</th>
+                                    <th>ID</th>
+                                    <th>Time</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody id="logBody">
+                                <!-- JS fills this -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Column: Fixed Two-Card Layout -->
+            <div class="right-column">
+                <div style="display: flex; flex-direction: column; height: 100%; gap: 25px;">
+                    <!-- Live Check-ins (60%) -->
+                    <div style="flex: 1; min-height: 0;">
+                        <div class="live-feed-container" style="height: 100%; display: flex; flex-direction: column;">
+                            <div class="feed-header">
+                                <div class="feed-title">Live Check-ins</div>
+                                <div class="feed-indicator">
+                                    <div class="pulse"></div>
+                                    <span>LIVE</span>
+                                </div>
+                            </div>
+                            <div class="feed-content" id="feed" style="flex: 1; overflow-y: auto; min-height: 0;">
+                                <!-- JS fills this -->
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Device Status (40%) -->
+                    <div style="flex: 1; min-height: 220px;">
+                        <div class="chart-container">
+                            <div class="chart-header">
+                                <div class="chart-title">
+                                    Device Status
+                                </div>
+                                <div class="feed-indicator">
+                                    <div class="pulse" id="devicePulse"></div>
+                                    <span id="deviceLiveText">Checking...</span>
+                                </div>
+                            </div>
+                            <div style="padding: 18px; font-size: 0.92rem;">
+                                <div
+                                    style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px;">
+                                    <div>
+                                        <strong>Status:</strong>
+                                        <span id="deviceStatus"
+                                            style="font-weight: 600; color: var(--accent-success);">ONLINE</span>
+                                    </div>
+                                    <div>
+                                        <strong>IP:</strong> <span id="deviceIP">-</span>
+                                    </div>
+                                    <div>
+                                        <strong>Signal:</strong> <span id="deviceRSSI">-</span>
+                                    </div>
+                                    <div>
+                                        <strong>Last Seen:</strong> <span id="deviceLastSeen">-</span>
+                                    </div>
+                                </div>
+                                <div style="text-align: center; font-size: 0.78rem; color: var(--text-secondary);">
+                                    Updates every 30s
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Settings Modal -->
+        <div class="modal" id="settingsModal">
+            <div class="modal-content">
+                <i class="fas fa-times modal-close" onclick="closeSettingsModal()"></i>
+                <div class="modal-title">System Settings</div>
+                <form class="modal-form" id="settingsForm">
+                    <div class="form-group">
+                        <label class="form-label" for="deadlineTime">Deadline Time (HH:MM)</label>
+                        <input type="time" class="form-input" id="deadlineTime" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="totalStaff">Total Staff Count</label>
+                        <input type="number" class="form-input" id="totalStaff" min="1" required>
+                    </div>
+                    <button type="button" class="save-btn" onclick="saveSettings()">Save Changes</button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Retrieve Modal -->
+        <div class="modal" id="retrieveModal">
+            <div class="modal-content">
+                <i class="fas fa-times modal-close" onclick="closeRetrieveModal()"></i>
+                <div class="modal-title">Retrieve Previous Attendance</div>
+                <div class="modal-form">
+                    <div class="form-group">
+                        <label class="form-label" for="archiveDate">Select Date</label>
+                        <select class="form-input" id="archiveDate">
+                            <option value="">Loading...</option>
+                        </select>
+                    </div>
+                    <button type="button" class="save-btn" onclick="loadArchive()">Load Attendance</button>
+                </div>
+            </div>
+        </div>
+
+        <footer>
+            © 2025 Hooper Basic School | Premium Attendance Analytics System
+        </footer>
+
+    </div>
+
+    <script>
+        // Initialize Lucide icons
+        lucide.createIcons();
+
+        // === FIREBASE CONFIG ===
+        const firebaseConfig = {
+            apiKey: "AIzaSyDNBkqoD-W4lWZvnXRJPruHHIO-PtNR0gk",
+            authDomain: "biometric-system-4175d.firebaseapp.com",
+            databaseURL: "https://biometric-system-4175d-default-rtdb.firebaseio.com",
+            projectId: "biometric-system-4175d",
+            storageBucket: "biometric-system-4175d.firebasestorage.app",
+            messagingSenderId: "652256649891",
+            appId: "1:652256649891:web:352e89d08732e65d02d516",
+            measurementId: "G-VT58Q4MTNF"
+        };
+
+        // Initialize Firebase
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.database();
+
+        // === GLOBAL VARIABLES ===
+        let deadlineTime = "08:30";
+        let totalStaff = 50;
+        let totalToday = 0;
+        let onTimeCount = 0;
+        let lateCount = 0;
+        let checkInData = [];
+        window.chart = null;
+
+        // DOM Elements
+        const totalTodayEl = document.getElementById('totalToday');
+        const onTimeEl = document.getElementById('onTime');
+        const lateCountEl = document.getElementById('lateCount');
+        const absentCountEl = document.getElementById('absentCount');
+        const logBody = document.getElementById('logBody');
+        const feed = document.getElementById('feed');
+
+        // === LOAD SETTINGS + TODAY'S CHECK-INS FROM FIREBASE ===
+        function loadSettings() {
+            // Show loading state
+            totalTodayEl.textContent = '-';
+            onTimeEl.textContent = '-';
+            lateCountEl.textContent = '-';
+            absentCountEl.textContent = '-';
+
+            db.ref('settings').once('value').then((snapshot) => {
+                const data = snapshot.val();
+                if (data) {
+                    deadlineTime = data.deadlineTime || "08:30";
+                    totalStaff = data.totalStaff || 50;
+                    document.getElementById('deadlineTime').value = deadlineTime;
+                    document.getElementById('totalStaff').value = totalStaff;
+                }
+
+                // Load today's check-ins
+                const today = new Date().toISOString().slice(0, 10);
+                db.ref('checkins')
+                    .orderByChild('timestamp')
+                    .startAt(today + "T00:00:00Z")
+                    .endAt(today + "T23:59:59Z")
+                    .once('value')
+                    .then((snap) => {
+                        totalToday = 0;
+                        onTimeCount = 0;
+                        lateCount = 0;
+                        checkInData = [];
+
+                        snap.forEach((child) => {
+                            const entry = child.val();
+                            if (entry.timestamp && entry.time) {
+                                const status = isLate(entry.time) ? "Late" : "Present";
+                                entry.status = status;
+                                checkInData.push(entry);
+                                totalToday++;
+                                if (status === "Present") onTimeCount++;
+                                else lateCount++;
+                            }
+                        });
+
+                        // Update UI
+                        updateStats();
+                        populateTableAndFeed();
+                        initChart();
+                    })
+                    .catch(err => {
+                        console.error("Failed to load check-ins:", err);
+                        updateStats();
+                        initChart();
+                    });
+
+            }).catch(err => {
+                console.error("Failed to load settings:", err);
+                totalStaff = 50;
+                updateStats();
+                initChart();
+            });
+        }
+
+        // === UPDATE ALL STATS ===
+        function updateStats() {
+            totalTodayEl.textContent = totalToday;
+            onTimeEl.textContent = onTimeCount;
+            lateCountEl.textContent = lateCount;
+            updateAbsentCount();
+        }
+
+        // === CALCULATE ABSENT ===
+        function updateAbsentCount() {
+            absentCountEl.textContent = totalStaff - totalToday;
+        }
+
+        // === DETERMINE IF LATE ===
+        function isLate(checkInTime) {
+            const [dh, dm] = deadlineTime.split(':').map(Number);
+            const [ch, cm] = checkInTime.split(':').map(Number);
+            return (ch > dh) || (ch === dh && cm > dm);
+        }
+
+        // === POPULATE TABLE & FEED FROM checkInData ===
+        function populateTableAndFeed() {
+            logBody.innerHTML = '';
+            feed.innerHTML = '';
+
+            const recent = checkInData.slice(0, 10);
+            recent.forEach(entry => {
+                updateTable(entry);
+                updateLiveFeed(entry);
+            });
+        }
+
+        // === ADD NEW CHECK-IN (REAL-TIME) ===
+        function addCheckIn(entry) {
+            
+            // Avoid duplicates
+            // BLOCK SAME PERSON TWICE TODAY (by ID only)
+            if (checkInData.some(e => e.id === entry.id)) {
+                console.log("Duplicate blocked on dashboard:", entry.name);
+                return;
+            }
+
+            const status = isLate(entry.time) ? "Late" : "Present";
+            entry.status = status;
+
+            checkInData.unshift(entry);
+            totalToday++;
+            if (status === "Present") onTimeCount++; else lateCount++;
+
+            updateStats();
+            updateTable(entry);
+            updateLiveFeed(entry);
+            updateChartToday();
+        }
+
+        updateTrendIndicators();
+
+        // === UPDATE TABLE ===
+        function updateTable(entry) {
+            const initials = entry.name.split(' ').map(n => n[0]).join('').toUpperCase();
+            const row = document.createElement('tr');
+            row.innerHTML = `
+            <td>
+                <div class="student-info">
+                    <div class="student-avatar">${initials}</div>
+                    <div>
+                        <div class="student-name">${entry.name}</div>
+                        <div class="student-id">${entry.id}</div>
+                    </div>
+                </div>
+            </td>
+            <td><code>${entry.id}</code></td>
+            <td>${entry.time}</td>
+            <td><span class="status-${entry.status.toLowerCase()} feed-status">${entry.status}</span></td>
+        `;
+            logBody.insertBefore(row, logBody.firstChild);
+            if (logBody.children.length > 10) logBody.removeChild(logBody.lastChild);
+        }
+
+        // === UPDATE LIVE FEED ===
+        function updateLiveFeed(entry) {
+            const initials = entry.name.split(' ').map(n => n[0]).join('').toUpperCase();
+            const item = document.createElement('div');
+            item.className = `feed-item ${entry.status === 'Present' ? 'success' : 'warning'}`;
+            item.innerHTML = `
+            <div class="feed-avatar">${initials}</div>
+            <div class="feed-details">
+                <div class="feed-name">${entry.name}</div>
+                <div class="feed-time">${entry.time}</div>
+            </div>
+            <div class="feed-status status-${entry.status.toLowerCase()}">${entry.status}</div>
+        `;
+            feed.insertBefore(item, feed.firstChild);
+            if (feed.children.length > 8) feed.removeChild(feed.lastChild);
+        }
+
+        // === INITIALIZE CHART ===
+        function initChart() {
+            const ctx = document.getElementById('attendanceChart').getContext('2d');
+            window.chart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+                    datasets: [
+                        {
+                            label: 'Checked In',
+                            data: [0, 0, 0, 0, 0, 0, 0],
+                            backgroundColor: 'rgba(16, 185, 129, 0.8)',
+                            borderColor: 'rgba(16, 185, 129, 1)',
+                            borderWidth: 1,
+                            borderRadius: 5
+                        },
+                        {
+                            label: 'Late',
+                            data: [0, 0, 0, 0, 0, 0, 0],
+                            backgroundColor: 'rgba(245, 158, 11, 0.8)',
+                            borderColor: 'rgba(245, 158, 11, 1)',
+                            borderWidth: 1,
+                            borderRadius: 5
+                        },
+                        {
+                            label: 'Absent',
+                            data: Array(7).fill(totalStaff),
+                            backgroundColor: 'rgba(239, 68, 68, 0.8)',
+                            borderColor: 'rgba(239, 68, 68, 1)',
+                            borderWidth: 1,
+                            borderRadius: 5
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'top', labels: { padding: 20, font: { size: 12 }, color: 'var(--text-primary)' } },
+                        tooltip: { backgroundColor: 'rgba(0,0,0,0.8)', titleFont: { size: 12 }, bodyFont: { size: 11 } }
+                    },
+                    scales: {
+                        x: { grid: { color: 'rgba(255, 255, 255, 0.1)' }, ticks: { color: 'var(--text-secondary)' } },
+                        y: {
+                            beginAtZero: true,
+                            max: totalStaff + 10,
+                            grid: { color: 'rgba(255, 255, 255, 0.1)' },
+                            ticks: { color: 'var(--text-secondary)' }
+                        }
+                    }
+                }
+            });
+            updateChartToday();
+        }
+
+        // === UPDATE CHART (TODAY ONLY) ===
+        function updateChartToday() {
+            if (!window.chart) return;
+            const today = new Date().toLocaleDateString('en-US', { weekday: 'short' });
+            const dayIndex = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].indexOf(today);
+            if (dayIndex >= 0 && dayIndex <= 4) {
+                window.chart.data.datasets[0].data[dayIndex] = totalToday;
+                window.chart.data.datasets[1].data[dayIndex] = lateCount;
+                window.chart.data.datasets[2].data[dayIndex] = totalStaff - totalToday;
+                window.chart.update('quiet');
+            }
+        }
+
+        // === UPDATE % CHANGE INDICATORS ===
+        function updateTrendIndicators() {
+            const yesterdayTotal = parseInt(localStorage.getItem('yesterdayTotal') || '0');
+            const yesterdayOnTime = parseInt(localStorage.getItem('yesterdayOnTime') || '0');
+            const yesterdayLate = parseInt(localStorage.getItem('yesterdayLate') || '0');
+
+            // Total Checked In
+            const totalChange = yesterdayTotal > 0 ? ((totalToday - yesterdayTotal) / yesterdayTotal * 100).toFixed(1) : 0;
+            updateChange('totalToday', totalChange);
+
+            // On Time
+            const onTimeChange = yesterdayOnTime > 0 ? ((onTimeCount - yesterdayOnTime) / yesterdayOnTime * 100).toFixed(1) : 0;
+            updateChange('onTime', onTimeChange);
+
+            // Late
+            const lateChange = yesterdayLate > 0 ? ((lateCount - yesterdayLate) / yesterdayLate * 100).toFixed(1) : 0;
+            updateChange('lateCount', -lateChange); // Negative = improvement
+        }
+
+        function updateChange(cardId, percent) {
+            const card = document.querySelector(`[id="${cardId}"]`).closest('.stat-card');
+            const changeEl = card.querySelector('.stat-change');
+
+            if (percent == 0) {
+                changeEl.innerHTML = `<span>No change</span>`;
+                changeEl.className = 'stat-change';
+                return;
+            }
+
+            const abs = Math.abs(percent);
+            const dir = percent > 0 ? 'up' : 'down';
+            const icon = percent > 0 ? 'fa-arrow-up' : 'fa-arrow-down';
+            const cls = percent > 0 ? 'positive' : 'negative';
+
+            changeEl.innerHTML = `
+        <i class="fas ${icon}"></i>
+        <span>${abs}% ${dir === 'up' ? 'from' : 'better than'} yesterday</span>
+    `;
+            changeEl.className = `stat-change ${cls}`;
+        }
+
+        // === REAL-TIME LISTENER ===
+        db.ref('checkins').orderByChild('timestamp').limitToLast(50).on('child_added', (snapshot) => {
+            const entry = snapshot.val();
+            if (entry.timestamp) {
+                const date = new Date(entry.timestamp);
+                entry.time = date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+                addCheckIn(entry);
+            }
+        });
+
+        // === DEVICE STATUS MONITOR ===
+        let deviceLastSeen = 0;
+
+        function updateDeviceStatus() {
+            db.ref('device/status').once('value').then((snapshot) => {
+                const data = snapshot.val();
+                const statusEl = document.getElementById('deviceStatus');
+                const ipEl = document.getElementById('deviceIP');
+                const rssiEl = document.getElementById('deviceRSSI');
+                const lastSeenEl = document.getElementById('deviceLastSeen');
+                const pulse = document.getElementById('devicePulse');
+                const liveText = document.getElementById('deviceLiveText');
+
+                if (data && data.timestamp) {
+                    const now = Date.now();
+                    const timestamp = new Date(data.timestamp).getTime();
+                    const diffSec = Math.floor((now - timestamp) / 1000);
+
+                    deviceLastSeen = diffSec;
+
+                    ipEl.textContent = data.ip || '-';
+                    const rssi = data.rssi || 0;
+                    const signal = rssi > -50 ? 'Excellent' :
+                        rssi > -70 ? 'Good' :
+                            rssi > -80 ? 'Fair' : 'Poor';
+                    rssiEl.textContent = `${rssi} dBm (${signal})`;
+
+                    const mins = Math.floor(diffSec / 60);
+                    const secs = diffSec % 60;
+                    lastSeenEl.textContent = diffSec < 60 ? `${secs}s ago` : `${mins}m ${secs}s ago`;
+
+                    if (diffSec < 120) {
+                        statusEl.textContent = 'ONLINE';
+                        statusEl.style.color = 'var(--accent-success)';
+                        pulse.classList.remove('offline');
+                        liveText.textContent = 'LIVE';
+                        liveText.style.color = 'var(--accent-success)';
+                    } else {
+                        statusEl.textContent = 'OFFLINE';
+                        statusEl.style.color = 'var(--accent-danger)';
+                        pulse.classList.add('offline');
+                        liveText.textContent = 'OFFLINE';
+                        liveText.style.color = 'var(--accent-danger)';
+                    }
+                } else {
+                    statusEl.textContent = 'OFFLINE';
+                    statusEl.style.color = 'var(--accent-danger)';
+                    ipEl.textContent = '-';
+                    rssiEl.textContent = '-';
+                    lastSeenEl.textContent = 'Never';
+                    pulse.classList.add('offline');
+                    liveText.textContent = 'NO SIGNAL';
+                    liveText.style.color = 'var(--accent-danger)';
+                }
+            }).catch(err => {
+                console.error("Device status error:", err);
+            });
+        }
+
+        setInterval(updateDeviceStatus, 30000);
+        updateDeviceStatus();
+
+        // === SAVE SETTINGS ===
+        function saveSettings() {
+            const newDeadline = document.getElementById('deadlineTime').value;
+            const newTotal = parseInt(document.getElementById('totalStaff').value);
+
+            if (!newDeadline || newTotal < 1) {
+                alert("Please fill in valid values.");
+                return;
+            }
+
+            deadlineTime = newDeadline;
+            totalStaff = newTotal;
+
+            db.ref('settings').set({
+                deadlineTime: deadlineTime,
+                totalStaff: totalStaff
+            }).then(() => {
+                alert("Settings saved!");
+                closeSettingsModal();
+                updateAbsentCount();
+                if (window.chart) {
+                    window.chart.options.scales.y.max = totalStaff + 10;
+                    window.chart.data.datasets[2].data = Array(7).fill(totalStaff);
+                    updateChartToday();
+                }
+            }).catch(err => {
+                alert("Error: " + err.message);
+            });
+        }
+
+        // === EXPORT CSV ===
+        function exportToCSV() {
+            if (checkInData.length === 0) {
+                alert("No data to export!");
+                return;
+            }
+            let csv = "Name,ID,Time,Status,Date\n";
+            checkInData.forEach(d => {
+                const date = new Date(d.timestamp).toLocaleDateString();
+                csv += `${d.name},${d.id},${d.time},${d.status},${date}\n`;
+            });
+            const blob = new Blob([csv], { type: 'text/csv' });
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `Staff_Attendance_${new Date().toISOString().slice(0, 10)}.csv`;
+            a.click();
+            window.URL.revokeObjectURL(url);
+        }
+
+        // === START NEW ATTENDANCE (MANUAL) ===
+        function startNewAttendance() {
+            if (!confirm("Archive current attendance and start new?")) return;
+
+            const today = new Date().toISOString().slice(0, 10);
+            const yesterday = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
+
+            // Get yesterday's totals
+            db.ref('archive/' + yesterday).once('value').then((snap) => {
+                let yesterdayTotal = 0;
+                let yesterdayOnTime = 0;
+                let yesterdayLate = 0;
+
+                snap.forEach((child) => {
+                    const entry = child.val();
+                    if (entry.time) {
+                        yesterdayTotal++;
+                        if (!isLate(entry.time)) yesterdayOnTime++;
+                        else yesterdayLate++;
+                    }
+                });
+
+                // Save today's summary
+                const summary = {
+                    total: totalToday,
+                    onTime: onTimeCount,
+                    late: lateCount,
+                    absent: totalStaff - totalToday,
+                    timestamp: new Date().toISOString()
+                };
+
+                db.ref('dailySummary/' + today).set(summary).then(() => {
+                    // Archive check-ins
+                    const archiveRef = db.ref('archive/' + today);
+                    return db.ref('checkins').once('value').then((checkinSnap) => {
+                        return archiveRef.set(checkinSnap.val());
+                    });
+                }).then(() => {
+                    // Clear live data
+                    return db.ref('checkins').remove();
+                }).then(() => {
+                    // Update local
+                    localStorage.setItem('yesterdayTotal', yesterdayTotal);
+                    localStorage.setItem('yesterdayOnTime', yesterdayOnTime);
+                    localStorage.setItem('yesterdayLate', yesterdayLate);
+
+                    totalToday = 0;
+                    onTimeCount = 0;
+                    lateCount = 0;
+                    checkInData = [];
+
+                    updateStats();
+                    logBody.innerHTML = '';
+                    feed.innerHTML = '';
+                    updateChartToday();
+                    updateTrendIndicators(); // NEW
+
+                    alert("New attendance started! Yesterday: " + yesterdayTotal + " checked in.");
+                }).catch(err => {
+                    console.error("Archive failed:", err);
+                    alert("Error: " + err.message);
+                });
+            });
+        }
+
+        // === OPEN/CLOSE RETRIEVE MODAL ===
+        function openRetrieveModal() {
+            document.getElementById('retrieveModal').style.display = 'flex';
+            loadArchiveDates();
+        }
+
+        function closeRetrieveModal() {
+            document.getElementById('retrieveModal').style.display = 'none';
+        }
+
+        // === LOAD ARCHIVE DATES FOR DROPDOWN ===
+        function loadArchiveDates() {
+            const select = document.getElementById('archiveDate');
+            select.innerHTML = '<option value="">Loading...</option>';
+
+            db.ref('archive').once('value').then((snap) => {
+                select.innerHTML = '<option value="">Select a date</option>';
+                snap.forEach((child) => {
+                    select.innerHTML += `<option value="${child.key}">${child.key}</option>`;
+                });
+            }).catch(err => {
+                select.innerHTML = '<option value="">Error loading dates</option>';
+            });
+        }
+
+        // === LOAD ARCHIVED ATTENDANCE ===
+        function loadArchive() {
+            const date = document.getElementById('archiveDate').value;
+            if (!date) {
+                alert("Select a date!");
+                return;
+            }
+
+            db.ref('archive/' + date).once('value').then((snap) => {
+                totalToday = 0;
+                onTimeCount = 0;
+                lateCount = 0;
+                checkInData = [];
+
+                snap.forEach((child) => {
+                    const entry = child.val();
+                    if (entry.timestamp) {
+                        const date = new Date(entry.timestamp);
+                        entry.time = date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+                        addCheckIn(entry);  // Reuse addCheckIn
+                    }
+                });
+
+                alert("Loaded attendance for " + date);
+                closeRetrieveModal();
+            }).catch(err => {
+                alert("Error loading archive: " + err.message);
+            });
+        }
+
+        // === AUTOMATIC MIDNIGHT RESET ===
+        let lastDay = localStorage.getItem('lastDay') || new Date().toISOString().slice(0, 10);
+
+        setInterval(() => {
+            const currentDay = new Date().toISOString().slice(0, 10);
+            if (currentDay !== lastDay) {
+                startNewAttendance();  // Automatic archive & clear
+                lastDay = currentDay;
+                localStorage.setItem('lastDay', currentDay);
+            }
+        }, 60000);  // Check every minute
+
+        // === MODAL ===
+        function openSettingsModal() {
+            document.getElementById('settingsModal').style.display = 'flex';
+        }
+        function closeSettingsModal() {
+            document.getElementById('settingsModal').style.display = 'none';
+        }
+
+        // === THEME TOGGLE ===
+        function toggleTheme() {
+            const body = document.body;
+            const icon = document.querySelector('.theme-toggle i');
+            const text = document.querySelector('.theme-toggle span');
+            if (body.getAttribute('data-theme') === 'light') {
+                body.setAttribute('data-theme', 'dark');
+                icon.className = 'fas fa-moon';
+                text.textContent = 'Dark Mode';
+            } else {
+                body.setAttribute('data-theme', 'light');
+                icon.className = 'fas fa-sun';
+                text.textContent = 'Light Mode';
+            }
+        }
+
+        // === LIVE CLOCK ===
+        function updateClock() {
+            const now = new Date();
+            const options = {
+                weekday: 'long', year: 'numeric', month: 'long', day: 'numeric',
+                hour: '2-digit', minute: '2-digit', second: '2-digit'
+            };
+            document.getElementById('clock').textContent = now.toLocaleDateString('en-US', options);
+        }
+        setInterval(updateClock, 1000);
+        updateClock();
+
+        // === INITIALIZE ===
+        loadSettings();
+        updateTrendIndicators();
+    </script>
+</body>
+
+</html>
